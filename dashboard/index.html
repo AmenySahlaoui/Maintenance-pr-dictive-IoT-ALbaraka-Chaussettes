@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wei Huan Cooling Monitor</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+<nav aria-label="Main">
+  <div class="brand"><h1>Wei Huan Cooling Monitor</h1><small>PFE: AIoT cooling supervision</small></div>
+  <button data-v="dash" class="on">▦ Dashboard</button>
+  <button data-v="ai">✦ AI Analysis</button>
+  <button data-v="alerts">▲ Alerts <span class="badge" id="badge">0</span></button>
+  <button data-v="hist">◷ History</button>
+  <button data-v="set">⚙ Settings</button>
+</nav>
+<main>
+<header class="top">
+  <h2 id="title">Dashboard</h2>
+  <span class="pill demo" id="connectionStatus">Demo data: ESP32 not connected</span>
+  <span class="pill live" id="runpill">Simulation running</span>
+</header>
+
+<!-- DASHBOARD -->
+<section class="view on" id="dash">
+  <div class="card hero ok" id="hero">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="ring" cx="50" cy="50" r="46"/><g transform="translate(50 50)"><g id="blades"></g><circle class="hub" r="5"/></g></svg>
+    <div><div class="num" id="st">Normal</div><p id="stmsg">Cooling system within limits.</p><p>Machine: Wei Huan Knitting Machine</p></div>
+  </div>
+  <div class="grid g4 mt">
+    <div class="card kpi"><div class="lab">Temperature <span class="tag" id="tempSource">Sensor (demo)</span></div><div class="num"><span id="kt">--</span><small>°C</small></div><div class="bar"><i id="kbt"></i></div><div class="lab mt" style="margin-top:6px"><span id="krate">--</span><span>Limit <span id="klim"></span> °C</span></div></div>
+    <div class="card kpi"><div class="lab">Fan speed <span class="tag" id="rpmSource">Sensor (demo)</span></div><div class="num"><span id="kr">--</span><small>RPM</small></div><div class="bar"><i id="kbr"></i></div><div class="lab" style="margin-top:6px"><span id="kpct">--</span><span>Nominal 2400</span></div></div>
+    <div class="card kpi"><div class="lab">Cooling system</div><div class="num" id="kc">--</div><div class="lab" id="kcd">--</div></div>
+    <div class="card kpi"><div class="lab">Anomaly score <span class="tag ai">AI · simulated</span></div><div class="num"><span id="ka">--</span><small>/100</small></div><div class="lab"><span id="kar">--</span><span>Rule-based demo</span></div></div>
+  </div>
+  <div class="grid g2 mt">
+    <div class="card"><h3>Live temperature and fan speed (last 60 s)</h3><div class="chartbox"><canvas id="live"></canvas></div></div>
+    <div class="grid" style="align-content:start">
+      <div class="card"><h3>Simulation mode</h3>
+        <p style="margin:0 0 10px;color:var(--mute)">Scenario: <b id="scname" style="color:var(--text)">Normal operation</b></p>
+        <div class="btns">
+          <button class="btn" data-sc="ok">Normal operation</button>
+          <button class="btn" data-sc="degrade">Fan degrades</button>
+          <button class="btn danger" data-sc="stop">Fan stops</button>
+          <button class="btn" data-sc="block">Blocked airflow</button>
+          <button class="btn pri" data-sc="restore">Restore fan</button>
+        </div>
+        <div class="btns mt"><button class="btn" id="runbtn">Pause simulation</button></div>
+      </div>
+      <div class="card"><h3>Machine information</h3><div class="kv" id="mi1"></div><div class="kv mt"><span>Optical fork</span><b><span id="forkState">Waiting for ESP32</span> <small class="tag" id="forkSource">Binary state</small></b></div></div>
+    </div>
+  </div>
+  <div class="card mt"><h3>Latest alerts</h3><div id="recent"></div></div>
+</section>
+
+<!-- AI -->
+<section class="view" id="ai">
+  <div class="note">Simulated AI: these results come from a transparent rule-based scoring function running in this browser on the demo stream. No trained model is running and no real hardware data is analysed. Sensor values are labelled “Sensor (demo)”; everything on this page is “AI · simulated”.</div>
+  <div class="grid g3 mt">
+    <div class="card"><h3>Anomaly score <span class="tag ai">AI · simulated</span></h3>
+      <div style="display:flex;gap:20px;align-items:center"><div class="gauge" id="gauge"><div><div><span class="num" id="gs">0</span><br><span id="gr" style="color:var(--mute)">Low risk</span></div></div></div>
+      <div class="kv"><span>Rising at</span><b id="g1">--</b><span>Time to limit</span><b id="g2">--</b><span>Fan loss</span><b id="g3">--</b></div></div>
+      <div class="chartbox" style="height:170px;margin-top:12px"><canvas id="sc"></canvas></div></div>
+    <div class="card"><h3>Detections</h3><div id="finds"></div></div>
+  </div>
+  <div class="card mt"><h3>Recommendations</h3><div id="recs"></div></div>
+</section>
+
+<!-- ALERTS -->
+<section class="view" id="alerts">
+  <div class="card">
+    <div class="row"><div class="btns" id="afilt"><button class="btn on" data-f="all">All</button><button class="btn" data-f="Critical">Critical</button><button class="btn" data-f="Warning">Warning</button><button class="btn" data-f="Info">Info</button></div>
+    <button class="btn" id="aclear" style="margin-left:auto">Clear history</button></div>
+    <div id="alist"></div>
+  </div>
+</section>
+
+<!-- HISTORY -->
+<section class="view" id="hist">
+  <div class="card">
+    <div class="note" style="margin-bottom:12px">History is generated demo data (7 days, hourly readings, with one simulated fan incident). It is replaced by stored ESP32 readings once a database is connected.</div>
+    <div class="row">
+      <label>From<input type="date" id="hf"></label><label>To<input type="date" id="ht"></label>
+      <label>Chart<select id="hm"><option value="d">Daily (hourly readings)</option><option value="w">Weekly (daily averages)</option></select></label>
+      <button class="btn pri" id="hx">Export CSV</button>
+    </div>
+    <div class="chartbox"><canvas id="hc"></canvas></div>
+  </div>
+  <div class="card mt"><h3>Daily summary</h3><div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Avg temp °C</th><th>Max temp °C</th><th>Avg RPM</th><th>Min RPM</th><th>Out-of-range readings</th></tr></thead><tbody id="hsum"></tbody></table></div></div>
+</section>
+
+<!-- SETTINGS -->
+<section class="view" id="set">
+  <div class="grid g3">
+    <div class="card"><h3>Machine information</h3><div class="kv" id="mi2"></div></div>
+    <div class="card"><h3>Thresholds</h3><div class="grid" id="thr" style="gap:10px"></div></div>
+  </div>
+  <div class="card mt"><h3>Data source</h3>
+    <div class="row"><label>Source<select id="srcsel"><option value="simulator">Simulator (fallback)</option><option value="aes">ESP32 → local server (AES-GCM)</option></select></label></div>
+    <p style="color:var(--mute);margin:0">The ESP32 sends an AES-256-GCM envelope to <code>POST /api/telemetry/encrypted</code>. The local server verifies and decrypts it; the AES key is never sent to this browser. The current fork sensor reports detected/not detected; RPM and temperature remain demo values.</p>
+<pre>{ "version": 1, "nonce": "base64 (12 bytes)", "ciphertext": "base64 (encrypted JSON + 16-byte tag)" }</pre>
+    <p style="color:var(--mute);margin:0">Encrypted JSON contains deviceId and detected. RPM and temperature can be sent only when matching sensors are configured; otherwise those readings stay marked as demo data. AES-GCM encrypts the device payload, but does not encrypt this web page or replace HTTPS/authentication. Use only on a trusted network.</p>
+  </div>
+</section>
+</main>
+</div>
+<div id="toast" role="status"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

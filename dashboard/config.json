@@ -1,0 +1,9 @@
+{
+  "nominalRpm": 2400,
+  "ambient": 28,
+  "baseTemp": 42,
+  "warnT": 55,
+  "critT": 70,
+  "warnRpm": 1800,
+  "critRpm": 300
+}
